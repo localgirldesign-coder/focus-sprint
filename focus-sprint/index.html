@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Sprint</title>
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --card: #ffffff;
+    --ink: #1f1d1a;
+    --muted: #7a7468;
+    --accent: #e8623d;
+    --accent-soft: #fdeae3;
+    --break: #3d7a68;
+    --break-soft: #e2f0ea;
+    --ring-track: #ece8e1;
+    --shadow: 0 8px 30px rgba(31, 29, 26, 0.08);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 64px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    max-width: 920px;
+    width: 100%;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px;
+  }
+
+  .timer-card {
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    background: var(--ring-track);
+    padding: 4px;
+    border-radius: 999px;
+  }
+
+  .mode-toggle button {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .mode-toggle button.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  svg.ring { transform: rotate(-90deg); }
+
+  .ring-track-circle { stroke: var(--ring-track); }
+
+  .ring-progress {
+    stroke: var(--accent);
+    transition: stroke-dashoffset 0.3s linear, stroke 0.3s;
+    stroke-linecap: round;
+  }
+
+  .ring-progress.break { stroke: var(--break); }
+
+  .time-display {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .time-display .time {
+    font-size: 2.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .time-display .label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .task-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid #e6e2da;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .task-input:focus { border-color: var(--accent); }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 14px;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s, background 0.2s;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary.is-break { background: var(--break); }
+
+  .btn-secondary {
+    background: var(--ring-track);
+    color: var(--ink);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 340px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .stat {
+    background: var(--accent-soft);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+
+  .stat .num {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .stat .lbl {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .stat.streak { background: #fff2e0; }
+  .stat.longest { background: #eef1fb; }
+
+  h2.section-title {
+    font-size: 0.95rem;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #faf9f6;
+    border-radius: 12px;
+    font-size: 0.85rem;
+  }
+
+  .history-item .task {
+    font-weight: 600;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .history-item .meta {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  .history-empty {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-right: 6px;
+  }
+
+  .pill.work { background: var(--accent-soft); color: var(--accent); }
+  .pill.break { background: var(--break-soft); color: var(--break); }
+
+  @media (max-width: 720px) {
+    .side-col, .timer-card { width: 100%; max-width: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍅 Focus Sprint</h1>
+  <p>Work in focused bursts. Track your streaks.</p>
+</header>
+
+<div class="layout">
+  <div class="card timer-card">
+    <div class="mode-toggle">
+      <button id="modeWork" class="active">Focus 25</button>
+      <button id="modeShort">Short 5</button>
+      <button id="modeLong">Long 15</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring" width="240" height="240">
+        <circle class="ring-track-circle" cx="120" cy="120" r="108" stroke-width="14" fill="none"/>
+        <circle id="ringProgress" class="ring-progress" cx="120" cy="120" r="108" stroke-width="14" fill="none"/>
+      </svg>
+      <div class="time-display">
+        <div class="time" id="timeText">25:00</div>
+        <div class="label" id="modeLabel">Focus session</div>
+      </div>
+    </div>
+
+    <input type="text" id="taskInput" class="task-input" placeholder="What are you working on? (optional)" />
+
+    <div class="controls">
+      <button class="btn btn-primary" id="startPauseBtn">Start</button>
+      <button class="btn btn-secondary" id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <div class="side-col">
+    <div class="card">
+      <h2 class="section-title">Stats</h2>
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="num" id="statToday">0</div>
+          <div class="lbl">Sprints today</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="statWeek">0</div>
+          <div class="lbl">This week</div>
+        </div>
+        <div class="stat streak">
+          <div class="num" id="statStreak">0</div>
+          <div class="lbl">Day streak 🔥</div>
+        </div>
+        <div class="stat longest">
+          <div class="num" id="statLongest">0</div>
+          <div class="lbl">Longest streak</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">
+        History
+        <button class="clear-btn" id="clearHistoryBtn">clear</button>
+      </h2>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No sprints yet. Start your first one!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="dingSound" preload="auto"></audio>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'focusSprint.sessions.v1';
+
+  const MODES = {
+    work:  { seconds: 25 * 60, label: 'Focus session', kind: 'work' },
+    short: { seconds: 5 * 60,  label: 'Short break',   kind: 'break' },
+    long:  { seconds: 15 * 60, label: 'Long break',    kind: 'break' },
+  };
+
+  let currentModeKey = 'work';
+  let remaining = MODES.work.seconds;
+  let totalForMode = MODES.work.seconds;
+  let timerId = null;
+  let running = false;
+
+  const timeText = document.getElementById('timeText');
+  const modeLabel = document.getElementById('modeLabel');
+  const ringProgress = document.getElementById('ringProgress');
+  const startPauseBtn = document.getElementById('startPauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const taskInput = document.getElementById('taskInput');
+  const modeButtons = {
+    work: document.getElementById('modeWork'),
+    short: document.getElementById('modeShort'),
+    long: document.getElementById('modeLong'),
+  };
+
+  const RADIUS = 108;
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  ringProgress.style.strokeDasharray = `${CIRCUMFERENCE}`;
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateRing() {
+    const fraction = remaining / totalForMode;
+    const offset = CIRCUMFERENCE * (1 - fraction);
+    ringProgress.style.strokeDashoffset = offset;
+    ringProgress.classList.toggle('break', MODES[currentModeKey].kind === 'break');
+  }
+
+  function render() {
+    timeText.textContent = formatTime(remaining);
+    modeLabel.textContent = MODES[currentModeKey].label;
+    updateRing();
+    startPauseBtn.textContent = running ? 'Pause' : 'Start';
+    startPauseBtn.classList.toggle('is-break', MODES[currentModeKey].kind === 'break');
+    document.title = `${formatTime(remaining)} · ${MODES[currentModeKey].label}`;
+  }
+
+  function setMode(key, { resetRunning = true } = {}) {
+    currentModeKey = key;
+    totalForMode = MODES[key].seconds;
+    remaining = MODES[key].seconds;
+    Object.entries(modeButtons).forEach(([k, btn]) => btn.classList.toggle('active', k === key));
+    if (resetRunning) {
+      stopTimer();
+    }
+    render();
+  }
+
+  function playDing() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.6);
+    } catch (e) { /* audio not available */ }
+  }
+
+  function tick() {
+    remaining -= 1;
+    if (remaining <= 0) {
+      remaining = 0;
+      render();
+      completeSession();
+      return;
+    }
+    render();
+  }
+
+  function startTimer() {
+    if (running) return;
+    running = true;
+    timerId = setInterval(tick, 1000);
+    render();
+  }
+
+  function stopTimer() {
+    running = false;
+    if (timerId) clearInterval(timerId);
+    timerId = null;
+    render();
+  }
+
+  function completeSession() {
+    stopTimer();
+    playDing();
+    if (MODES[currentModeKey].kind === 'work') {
+      logSprint();
+    }
+    remaining = MODES[currentModeKey].seconds;
+    render();
+    refreshStatsAndHistory();
+  }
+
+  startPauseBtn.addEventListener('click', () => {
+    if (running) {
+      stopTimer();
+    } else {
+      startTimer();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stopTimer();
+    remaining = totalForMode;
+    render();
+  });
+
+  modeButtons.work.addEventListener('click', () => setMode('work'));
+  modeButtons.short.addEventListener('click', () => setMode('short'));
+  modeButtons.long.addEventListener('click', () => setMode('long'));
+
+  // --- Persistence & stats ---
+
+  function loadSessions() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveSessions(sessions) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  }
+
+  function logSprint() {
+    const sessions = loadSessions();
+    sessions.unshift({
+      task: taskInput.value.trim() || 'Untitled sprint',
+      minutes: Math.round(MODES.work.seconds / 60),
+      timestamp: Date.now(),
+    });
+    saveSessions(sessions);
+  }
+
+  function dateKey(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }
+
+  function computeStreaks(sessions) {
+    if (sessions.length === 0) return { current: 0, longest: 0 };
+
+    const uniqueDays = [...new Set(sessions.map(s => dateKey(s.timestamp)))]
+      .map(key => {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m, d).getTime();
+      })
+      .sort((a, b) => b - a);
+
+    const oneDay = 24 * 60 * 60 * 1000;
+    const today = new Date();
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+
+    let current = 0;
+    if (uniqueDays[0] === todayMidnight || uniqueDays[0] === todayMidnight - oneDay) {
+      current = 1;
+      for (let i = 0; i < uniqueDays.length - 1; i++) {
+        if (uniqueDays[i] - uniqueDays[i + 1] === oneDay) {
+          current++;
+        } else {
+          break;
+        }
+      }
+      if (uniqueDays[0] === todayMidnight - oneDay) {
+        // most recent day was yesterday, not today — streak still counts but hasn't extended today
+      }
+    }
+
+    let longest = 1;
+    let run = 1;
+    for (let i = 0; i < uniqueDays.length - 1; i++) {
+      if (uniqueDays[i] - uniqueDays[i + 1] === oneDay) {
+        run++;
+      } else {
+        longest = Math.max(longest, run);
+        run = 1;
+      }
+    }
+    longest = Math.max(longest, run, current);
+
+    return { current, longest };
+  }
+
+  function refreshStatsAndHistory() {
+    const sessions = loadSessions();
+    const now = new Date();
+    const todayKey = dateKey(now.getTime());
+    const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+    const todayCount = sessions.filter(s => dateKey(s.timestamp) === todayKey).length;
+    const weekCount = sessions.filter(s => s.timestamp >= weekAgo).length;
+    const { current, longest } = computeStreaks(sessions);
+
+    document.getElementById('statToday').textContent = todayCount;
+    document.getElementById('statWeek').textContent = weekCount;
+    document.getElementById('statStreak').textContent = current;
+    document.getElementById('statLongest').textContent = longest;
+
+    const historyList = document.getElementById('historyList');
+    historyList.innerHTML = '';
+
+    if (sessions.length === 0) {
+      historyList.innerHTML = '<div class="history-empty">No sprints yet. Start your first one!</div>';
+      return;
+    }
+
+    sessions.slice(0, 30).forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      const d = new Date(s.timestamp);
+      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const dateStr = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      item.innerHTML = `
+        <div>
+          <span class="pill work">Work</span>
+          <span class="task">${escapeHtml(s.task)}</span>
+        </div>
+        <div class="meta">${s.minutes}m · ${dateStr} ${timeStr}</div>
+      `;
+      historyList.appendChild(item);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+    if (confirm('Clear all sprint history? This cannot be undone.')) {
+      saveSessions([]);
+      refreshStatsAndHistory();
+    }
+  });
+
+  // init
+  setMode('work', { resetRunning: false });
+  render();
+  refreshStatsAndHistory();
+})();
+</script>
+
+</body>
+</html>
